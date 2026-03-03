@@ -1,0 +1,45 @@
+[project]
+name = "pythonproject3"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Olga",email = "solevla2016@gmail.com"}
+]
+requires-python = ">=3.12"
+dependencies = [
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+
+[tool.flake8]
+max-line-length = 119
+exclude = [
+    ".git/",
+    "__pycache__/",
+    ".venv/"
+]
+
+
+[tool.mypy]
+mypy_path = "src"
+follow_imports = "silent"
+strict_optional = true
+warn_return_any = true
+disallow_untyped_defs = true
+exclude = [
+    "venv/",
+    ".venv/",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+python_files = ["test_*.py"]
+
+[tool.coverage.run]
+omit = [
+    "src/main.py"
+]
