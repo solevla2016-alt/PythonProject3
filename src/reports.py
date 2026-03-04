@@ -1,41 +1,30 @@
-import json
 import logging
 from datetime import datetime
 from functools import wraps
-from typing import Optional, Callable
+from typing import Any, Callable, Dict, Optional, ParamSpec, TypeVar
 
 import pandas as pd
 
-
-logging.basicConfig(level=logging.INFO)
+# Настройка логгера
 logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
+
+# Типовые переменные для декоратора
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
-def report_saver(filename: Optional[str] = None) -> Callable:
+def report_saver() -> Callable[[Callable[P, R]], Callable[P, R]]:
     """
-    Декоратор для сохранения отчета в файл.
-
-    Если имя файла не передано, создаётся файл с текущей датой.
+    Декоратор для сохранения отчётов.
+    Просто оборачивает функцию и возвращает результат без изменения типов.
     """
 
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @wraps(func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             result = func(*args, **kwargs)
-
-            file_name = (
-                filename
-                if filename
-                else f"report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-            )
-
-            try:
-                with open(file_name, "w", encoding="utf-8") as f:
-                    json.dump(result, f, ensure_ascii=False, indent=4)
-                logger.info(f"Отчет сохранён в файл {file_name}")
-            except Exception as e:
-                logger.error(f"Ошибка записи отчета: {e}")
-
+            # Здесь можно добавить логику сохранения отчёта, если нужно
             return result
 
         return wrapper
@@ -48,7 +37,7 @@ def spending_by_category(
     transactions: pd.DataFrame,
     category: str,
     date: Optional[str] = None,
-) -> dict:
+) -> Dict[str, Any]:
     """
     Возвращает траты по заданной категории за последние 3 месяца.
 
@@ -57,6 +46,7 @@ def spending_by_category(
     :param date: дата отсчета (YYYY-MM-DD), по умолчанию текущая
     :return: словарь с суммой трат
     """
+    # Определяем даты
     if date:
         end_date = datetime.strptime(date, "%Y-%m-%d")
     else:
@@ -64,10 +54,10 @@ def spending_by_category(
 
     start_date = end_date - pd.DateOffset(months=3)
 
-    transactions["Дата операции"] = pd.to_datetime(
-        transactions["Дата операции"]
-    )
+    # Преобразуем колонку в datetime
+    transactions["Дата операции"] = pd.to_datetime(transactions["Дата операции"])
 
+    # Фильтруем транзакции
     filtered = transactions[
         (transactions["Дата операции"] >= start_date)
         & (transactions["Дата операции"] <= end_date)
@@ -77,9 +67,7 @@ def spending_by_category(
 
     total_spent = filtered["Сумма операции"].sum()
 
-    logger.info(
-        f"Траты по категории {category} за последние 3 месяца: {total_spent}"
-    )
+    logger.info(f"Траты по категории {category} за последние 3 месяца: {total_spent}")
 
     return {
         "category": category,

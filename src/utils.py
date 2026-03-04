@@ -1,8 +1,6 @@
-import json
 import logging
 import os
 from datetime import datetime
-from typing import Any
 
 import pandas as pd
 import requests
@@ -27,23 +25,22 @@ def load_transactions_from_excel(file_path: str) -> pd.DataFrame:
         raise
 
 
-def filter_transactions_by_date(
-    df: pd.DataFrame, date_str: str
-) -> pd.DataFrame:
+def filter_transactions_by_date(df: pd.DataFrame, date_str: str) -> pd.DataFrame:
     """
-    Фильтрует транзакции с начала месяца по указанную дату.
+    Фильтрует транзакции с начала месяца по указанную дату (сравниваются только даты, без времени).
     """
     date = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
     start_of_month = date.replace(day=1)
 
     df["Дата операции"] = pd.to_datetime(
-        df["Дата операции"],
-        dayfirst=True,
-    )
+        df["Дата операции"], dayfirst=True
+    ).dt.normalize()
+
+    start_of_month = start_of_month.replace(hour=0, minute=0, second=0, microsecond=0)
+    date = date.replace(hour=0, minute=0, second=0, microsecond=0)
 
     filtered_df = df[
-        (df["Дата операции"] >= start_of_month)
-        & (df["Дата операции"] <= date)
+        (df["Дата операции"] >= start_of_month) & (df["Дата операции"] <= date)
     ]
 
     return filtered_df
@@ -64,13 +61,9 @@ def get_currency_rates(currencies: list[str]) -> list[dict]:
     result = []
 
     try:
-        symbols = ",".join(
-            [c for c in currencies if c != "EUR"]
-        )
+        symbols = ",".join([c for c in currencies if c != "EUR"])
 
-        response = requests.get(
-            f"https://api.frankfurter.app/latest?to={symbols}"
-        )
+        response = requests.get(f"https://api.frankfurter.app/latest?to={symbols}")
         data = response.json()
         rates = data.get("rates", {})
 
@@ -91,7 +84,6 @@ def get_currency_rates(currencies: list[str]) -> list[dict]:
         logger.error(f"Ошибка получения курсов валют: {e}")
 
     return result
-
 
 
 def get_stock_prices(stocks: list[str]) -> list[dict]:

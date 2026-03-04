@@ -1,17 +1,11 @@
 import json
 import logging
 from datetime import datetime
-from typing import Dict, Any
+from typing import Any, Dict
 
-import pandas as pd
-
-from src.utils import (
-    load_transactions_from_excel,
-    filter_transactions_by_date,
-    calculate_cashback,
-    get_currency_rates,
-    get_stock_prices,
-)
+from src.utils import (calculate_cashback, filter_transactions_by_date,
+                       get_currency_rates, get_stock_prices,
+                       load_transactions_from_excel)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

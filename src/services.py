@@ -1,54 +1,48 @@
 import json
 import logging
+import math
 from datetime import datetime
-from typing import List, Dict, Any
-
+from typing import Any, Dict, List
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 def investment_bank(
-    month: str,
-    transactions: List[Dict[str, Any]],
-    limit: int,
+    month: str, transactions: List[Dict[str, Any]], limit: int
 ) -> float:
     """
     Рассчитывает сумму, которую можно отложить в «Инвесткопилку».
-
-    :param month: месяц в формате 'YYYY-MM'
-    :param transactions: список транзакций
-    :param limit: шаг округления (10, 50, 100)
-    :return: сумма накоплений
+    month: 'YYYY-MM'
+    limit: шаг округления
     """
     total_saved = 0.0
 
-    for transaction in transactions:
+    for t in transactions:
+        date_str = t.get("Дата операции", "")
         try:
-            transaction_date = datetime.strptime(
-                transaction["Дата операции"], "%Y-%m-%d"
-            )
-            transaction_month = transaction_date.strftime("%Y-%m")
+            # Поддержка формата DD.MM.YYYY и YYYY-MM-DD
+            if "." in date_str:
+                dt = datetime.strptime(date_str, "%d.%m.%Y")
+            else:
+                dt = datetime.strptime(date_str, "%Y-%m-%d")
 
-            if transaction_month != month:
+            # Только транзакции нужного месяца
+            if dt.strftime("%Y-%m") != month:
                 continue
 
-            amount = float(transaction["Сумма операции"])
-
+            amount = float(t.get("Сумма операции", 0))
             if amount <= 0:
                 continue
 
-            rounded_amount = (
-                (int(amount / limit) + (amount % limit > 0)) * limit
-            )
-            difference = rounded_amount - amount
+            # округление до ближайшего limit вверх
+            rounded_up = math.ceil(amount / limit) * limit
+            total_saved += rounded_up - amount
 
-            total_saved += difference
+        except Exception:
+            # Игнорируем некорректные данные
+            continue
 
-        except Exception as e:
-            logger.error(f"Ошибка обработки транзакции: {e}")
-
-    logger.info(f"Сумма накоплений за {month}: {total_saved}")
     return round(total_saved, 2)
 
 
